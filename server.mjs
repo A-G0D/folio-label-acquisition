@@ -7,7 +7,10 @@ const read = name=>readFileSync(new URL(name,import.meta.url))
 const data = read('./study/results.json')
 if(hash(data)!=='241d57ecb5a57e6cf297dce37decc80762d22dadea31d45dd742c7e0ab2d0448') throw Error('Unexpected study')
 const {summary}=JSON.parse(data)
-const info={protocol,budgets,policies,batchSize,credit,report,seed:start.length,
+const evidence=read('./study/deferral/results.json')
+if(hash(evidence)!=='798281cd866a5fe21cf7e22bd7b082fe237835c1ce83f5d7066dc0889aefcc43') throw Error('Unexpected deferral study')
+const deferral=JSON.parse(evidence).summary.map(({arm,noisy,spent,accuracy})=>({arm,noisy,spent,accuracy}))
+const info={protocol,budgets,policies:[...policies,'defer'],batchSize,credit,report,seed:start.length,
   pool:candidates.length,test:held.length,examples:start.slice(0,14).map(r=>scans.get(r.id)),
   flagged:Object.fromEntries(report.blocked.map(id=>[id,scans.get(id)]))}
 const assets=new Map([
@@ -43,7 +46,7 @@ const server=http.createServer(async(req,res)=>{
       chunks.push(chunk)
     }
     const response=run(JSON.parse(Buffer.concat(chunks).toString('utf8')))
-    reply(200,JSON.stringify(response.result?{receipt:response,summary}:response),'application/json')
+    reply(200,JSON.stringify(response.result?{receipt:response,summary,deferral}:response),'application/json')
   } catch { reply(400,'Invalid run settings or label sequence') }
 })
 server.listen(Number(process.env.PORT??4317),'127.0.0.1',()=>{

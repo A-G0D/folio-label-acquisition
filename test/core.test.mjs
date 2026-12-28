@@ -58,3 +58,37 @@ test('no oracle dependency in ranking',()=>{
   for(const p of policies) assert.deepEqual(acquire(fit(start),candidates,p),
     acquire(fit(start),candidates.map(r=>({...r,label:(oracle[r.id]+1)%10})),p))
 })
+
+test('deferral hides guesses, charges skips and never recycles rejected rows',()=>{
+  const s={...initial(),policy:'defer'}
+  const first=run(s)
+  assert.ok(first.batch.every(r=>!('guess' in r)))
+  assert.ok(first.batch.every(r=>first.automatic.every(a=>a.margin>=r.margin)))
+  assert.equal(first.batch.length,4)
+  assert.equal(first.automatic.length,4)
+  s.edits=first.batch.map(({id},i)=>({id,label:i===0?null:i}))
+  const second=run(s)
+  assert.deepEqual([second.trained,second.spent,second.skipped],[103,4,1])
+  assert.equal(second.result,undefined)
+  s.edits.push(...second.batch.map(({id})=>({id,label:null})))
+  const {result}=run(s)
+  assert.equal(new Set([...result.trail,...result.automatic].map(r=>r.id)).size,16)
+  assert.deepEqual(result.cost,{screened:16,reviews:8,skipped:5,manualLabels:3,automaticLabels:8})
+  assert.equal(result.model.rows.length,107)
+  const trained=new Map(result.model.rows.map(r=>[r.id,r.label]))
+  for(const r of result.trail) assert.equal(trained.get(r.id),r.label??undefined)
+  for(const r of result.automatic) assert.equal(trained.get(r.id),r.guess)
+  for(const change of [{id:first.automatic[0].id},{label:'skip'},{label:false},{label:12},{guess:2}])
+    assert.throws(()=>run({...s,edits:s.edits.map((e,i)=>i?e:{...e,...change})}))
+  assert.throws(()=>run({...s,edits:s.edits.concat(s.edits)}))
+})
+test('deferred labels drive the next fit, original receipt still replays',async()=>{
+  const s={...initial(),policy:'defer'}
+  const ids=run(s).batch.map(r=>r.id)
+  const other=label=>run({...s,edits:ids.map(id=>({id,label}))})
+  assert.notDeepEqual(other(0).batch,other(9).batch)
+  const {readFileSync}=await import('node:fs')
+  const original=JSON.parse(readFileSync(new URL('../examples/four-labels.json',import.meta.url)))
+  const edits=original.result.trail.map(({id,label})=>({id,label}))
+  assert.deepEqual(run({...initial(),budget:4,edits}),original)
+})

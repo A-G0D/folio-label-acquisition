@@ -13,8 +13,8 @@ node server.mjs
 Open **http://127.0.0.1:4317**. Use the exact numeric address printed by the server. Set PORT to change it. Stop with Ctrl+C. The process listens on loopback and keeps no user database. The browser stores the current plan, labels and cursor per origin. Use one tab. New run clears them after confirmation.
 
 1. **Audit.** Inspect flagged pairs. The filter has already removed suspect records from both the initial fit and the candidate pool. Test images and answer keys stay out of the review desk.
-2. **Plan.** Pick 4–32 new labels and one strategy. The existing 96 labels are sunk cost. Each new scan costs one label, including a confirmed guess. The budget counts reviews, not time or money.
-3. **Review.** Type or tap a digit for each scan. Select a thumbnail or use the arrow keys to revise within the current batch. Each refit commits four labels. To change a committed decision, restart the run since it may have changed the later queue.
+2. **Plan.** Pick 4–32 manual reviews and one strategy. The existing 96 labels are sunk cost. Each manual decision costs one review, including an explicit abstention. The budget counts reviews, not time or money.
+3. **Review.** Type or tap a digit for each scan. Select a thumbnail or use the arrow keys to revise within the current batch. Each refit commits four decisions. To change a committed decision, restart the run since it may have changed the later queue.
 4. **Compare.** The last refit unlocks accuracy, macro F1, correct counts by class and a separate [stress study](study/README.md). Export the receipt before resetting. Changes are measured in percentage points (pp).
 5. **Verify.** Run the following command with your downloaded JSON in place of the example.
 
@@ -23,6 +23,14 @@ node tools/replay.mjs examples/four-labels.json
 ```
 
 The example is a scripted Codex demonstration using the first four uncertainty scans visible in the review desk. Labels 1, 9, 9, 2 override guesses 5 and 3 on the second and fourth scans. This is an illustrative visual reading following automated tests with access to the answer key. It is neither an independent human evaluation nor a recommended budget. The model went from 1,583 to 1,630 correct out of 1,797 (88.09% to 90.71%). Macro F1 went from 0.8779 to 0.9055. Repeated runs can overfit the test set.
+
+## Optional deferral queue
+
+Select **Defer uncertain scans** in Review plan. For each group of eight eligible scans, the model withholds the four guesses with the smallest score gaps and requests manual readings. Select a digit or **Unsure · exclude this scan**. Each unresolved scan still spends a review and is never presented again. You can revise that decision until retraining. The other four predictions automatically enter training. Expand the automatic list to inspect their IDs, gaps and labels. These guesses can be wrong. Select an original strategy to avoid automatic labels.
+
+Eight review slots therefore cover 16 scans. Two abstentions leave six manual labels and eight automatic labels. The JSON receipt preserves manual decisions in trail (null means excluded), separate automatic labels, routing and cost. Replay reconstructs the stream in groups of eight from SHA-256 order of "queue/0/ID". Previously exported runs still replay unchanged.
+
+In the [development-only evaluation](study/deferral/README.md), deferral beat blind acceptance by 0.78 percentage points with clean simulated answers and lost by 1.27 with 25% review noise. The application shows these comparisons separately from the original study and your own held-out result.
 
 ## How the pieces connect
 
@@ -40,11 +48,13 @@ The app and built-in tests have zero npm dependencies. For optional reference an
 ```sh
 node --test
 node tools/study.mjs --check
+node tools/deferral.mjs --check
 node tools/replay.mjs examples/four-labels.json
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 test/reference.py
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 test/deferral_reference.py
 python3 test/browser.py
 ```
 
 Reference checks rebuild pixel distances with packed integers, block sums with NumPy, fitting and metrics with scikit-learn, and policy choices independently. Browser checks use a fresh context per width, simulate labels from the local answer key, exercise correction, reload, refit, download, tamper rejection and reset. They do not measure human labeling quality.
 
-The companion Git bundle contains only this project's local milestone history. A source ZIP can run on its own. To inspect history from the bundle run `git clone folio.bundle folio-history`.
+The companion Git bundle contains only this project's local milestone history. A source ZIP can run on its own. To inspect history from the bundle run `git clone folio-deferral.bundle folio-history`.

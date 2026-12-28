@@ -136,3 +136,8 @@ dialog::backdrop{background:#132d2099}
   select{padding:8px;font-size:.8rem}
 }
 .grid:has(details[open]) .plan{min-height:0}
+#unsure{margin-top:12px;justify-content:center}
+#unsure[aria-pressed=true]{background:#fff5e4;border-color:#9d7134;color:#754709}
+.accounting{margin-bottom:18px;border:1px solid #efdfc5}
+.auto{margin:6px 0 12px}
+#deferral tr:nth-child(2){background:var(--wash)}
