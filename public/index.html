@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#192e2a">
+<link rel="icon" href="data:,">
+<title>Folio · Digit review</title>
+<link rel="stylesheet" href="/style.css">
+<header><div class="wrap bar">
+<div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#caf272" d="M1 3H30L25 10H10V29H1ZM13 13H26L21 20H13Z"/></svg>Folio</div>
+<span class="divider"></span><span class="product">Digit review</span>
+<span class="local">Local session</span>
+<button id="restart" hidden>New run</button>
+</div></header>
+<main class="wrap">
+<nav aria-label="Workflow"></nav>
+<p id="notice" role="alert" hidden></p>
+<section id="page" aria-live="polite"><p>Checking dataset integrity…</p></section>
+<footer><strong>UCI Optical Recognition of Handwritten Digits</strong><span>E. Alpaydin &amp; C. Kaynak · 1998 · <a href="https://doi.org/10.24432/C50P49">Dataset</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+<span>Folio subsets, repacks and filters scans for annotation, training and evaluation.</span></footer>
+</main>
+<dialog><h2>Start a new run?</h2><p>This clears the current reviews in this browser. Export completed results before starting over.</p><div class="actions"><button id="cancel">Cancel</button><button class="primary" id="clear">Clear and restart</button></div></dialog>
+<script src="/app.js" type="module"></script>
+</html>
